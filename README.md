@@ -1,119 +1,141 @@
-# Lesson 7: Helm, EKS and ECR
+# Lesson 8-9: CI/CD with Jenkins, Terraform, Helm and Argo CD
 
-This project creates an AWS Kubernetes environment with Terraform and deploys a simple Django application using Helm.
+## Overview
 
-## What is included
+This project implements a basic CI/CD pipeline using:
 
-- VPC with public and private subnets
-- ECR repository for the Docker image
-- EKS cluster with managed node group
-- Helm chart for the Django application
-- Kubernetes Deployment, Service, ConfigMap and HPA
+- Terraform (infrastructure as code)
+- AWS (EKS, ECR, VPC)
+- Jenkins (CI)
+- Helm (application packaging)
+- Argo CD (CD / GitOps)
 
-## Project structure
+The pipeline automatically builds, pushes, and deploys a Django application.
 
-```text
-lesson-7/
-├── main.tf
-├── backend.tf
-├── outputs.tf
-├── modules/
-│   ├── s3-backend/
-│   ├── vpc/
-│   ├── ecr/
-│   └── eks/
-├── charts/
-│   └── django-app/
-└── Django/
-    ├── Dockerfile
-    └── docker-compose.yaml
+---
+
+## CI/CD Flow
+
+1. Jenkins pipeline:
+   - Builds Docker image from Django app
+   - Pushes image to Amazon ECR
+   - Updates Helm chart (`values.yaml`) with a new image tag
+   - Pushes changes to Git repository
+
+2. Argo CD:
+   - Watches the Git repository
+   - Detects changes in `charts/django-app`
+   - Automatically syncs and deploys the application to Kubernetes
+
+---
+
+## Project Structure
+
+```
+modules/
+├── vpc/
+├── ecr/
+├── eks/
+├── jenkins/
+└── argo_cd/
+
+charts/
+└── django-app/
+
+Django/
+├── Dockerfile
+└── Jenkinsfile
 ```
 
 ## Terraform
 
-1. Initialize and apply infrastructure:
+**Initialize:**
+
+```bash
+terraform init
+```
+
+**Validate:**
 
 ```
-terraform init
 terraform validate
+```
+
+**Plan:**
+
+```
 terraform plan
+```
+
+**Apply:**
+
+```
 terraform apply
 ```
 
-2. Connect to EKS
+### Jenkins
+
+**After deployment:**
 
 ```
-aws eks update-kubeconfig --region us-west-2 --name lesson-7-eks
-kubectl get nodes
+kubectl port-forward svc/jenkins 8080:8080 -n jenkins
 ```
 
-3. Build Docker image
+**Open:**
 
 ```
-docker build -t lesson-7-django ./Django
+http://localhost:8080
 ```
 
-4. Push Docker image to ECR
+**Create a Pipeline job:**
 
-    - Get ECR repository URL:
+- Repository: this project
+- Branch: lesson-8-9
+- Script Path: Django/Jenkinsfile
 
-    ```
-    terraform output ecr_repo_url
-    ```
+### Argo CD
 
-    - Login to ECR:
-    ```
-    aws ecr get-login-password --region us-west-2 | docker login --username AWS --password-stdin <account_id>.dkr.ecr.us-west-2.amazonaws.com
-    ```
-
-    - Tag and push image:
-
-    ```
-    docker tag lesson-7-django:latest <ecr_repo_url>:latest
-    docker push <ecr_repo_url>:latest
-    ```
-
-5. Deploy with Helm
-
-Update charts/django-app/values.yaml and set the ECR repository URL:
+**Access:**
 
 ```
-image:
-  repository: "<ecr_repo_url>"
-  tag: "latest"
+kubectl port-forward svc/argocd-server 8081:80 -n argocd
 ```
 
-Install the Helm chart:
+**Open:**
 
 ```
-helm upgrade --install django-app ./charts/django-app
+http://localhost:8081
 ```
 
-6. Verify deployment
+**Argo CD automatically syncs the application from:**
 
 ```
-kubectl get pods
-kubectl get svc
-kubectl get hpa
-kubectl get configmap
+charts/django-app
 ```
 
-Expected result:
-
-- Pods are running
-- Service type is LoadBalancer
-- HPA exists with 2 minimum replicas and 6 maximum replicas
-- ConfigMap is created and used by the Deployment via envFrom
-
-
-## Free-tier note
-
-For the free-tier demo run, `replicaCount` and HPA `minReplicas` were set to `1` because `t3.micro` nodes have a low pod limit. The chart supports autoscaling through `values.yaml`, and `maxReplicas` is set to `6`.
+### Notes
+- The Jenkins pipeline uses Kubernetes Agent with Kaniko for building images.
+- GitHub credentials are required in Jenkins for pushing changes.
+- AWS credentials are required for pushing images to ECR.
+- The application service is configured as ClusterIP to avoid creating an external AWS Load Balancer during homework validation.
 
 ### Cleanup
 
-To avoid extra AWS costs, destroy all created resources after testing:
+To remove all resources:
 
 ```
 terraform destroy
 ```
+
+### Important
+
+To avoid unnecessary AWS costs, the infrastructure was validated using:
+
+- terraform validate
+- terraform plan
+
+Running terraform apply will create paid resources such as:
+
+- EKS cluster
+- EC2 instances
+- NAT Gateway

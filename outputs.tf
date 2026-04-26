@@ -29,3 +29,11 @@ output "eks_cluster_name" {
 output "eks_cluster_endpoint" {
   value = module.eks.cluster_endpoint
 }
+
+output "jenkins_port_forward_command" {
+  value = module.jenkins.jenkins_port_forward_command
+}
+
+output "argocd_port_forward_command" {
+  value = module.argo_cd.argocd_port_forward_command
+}

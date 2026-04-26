@@ -1,18 +1,18 @@
 replicaCount: 2
 
 image:
-  repository: "233894722412.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr"
+  repository: "233894722412.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr"
   tag: "latest"
   pullPolicy: Always
 
 service:
-  type: LoadBalancer
+  type: ClusterIP
   port: 80
   targetPort: 8000
 
 config:
   DEBUG: "False"
-  SECRET_KEY: "lesson-7-secret"
+  SECRET_KEY: "lesson-8-9-secret"
   ALLOWED_HOSTS: "*"
 
 autoscaling:

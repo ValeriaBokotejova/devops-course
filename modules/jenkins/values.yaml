@@ -1,0 +1,26 @@
+controller:
+  serviceType: ClusterIP
+
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "500m"
+      memory: "1024Mi"
+
+  installPlugins:
+    - kubernetes
+    - workflow-aggregator
+    - git
+    - configuration-as-code
+    - credentials
+    - credentials-binding
+    - pipeline-stage-view
+    - aws-credentials
+
+agent:
+  enabled: true
+
+persistence:
+  enabled: false

@@ -1,0 +1,130 @@
+pipeline {
+  agent {
+    kubernetes {
+      yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  containers:
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:debug
+      command:
+        - cat
+      tty: true
+      volumeMounts:
+        - name: kaniko-secret
+          mountPath: /kaniko/.docker
+
+    - name: git
+      image: alpine/git:latest
+      command:
+        - cat
+      tty: true
+
+    - name: aws-cli
+      image: amazon/aws-cli:latest
+      command:
+        - cat
+      tty: true
+
+  volumes:
+    - name: kaniko-secret
+      secret:
+        secretName: regcred
+        items:
+          - key: .dockerconfigjson
+            path: config.json
+"""
+    }
+  }
+
+  environment {
+    AWS_REGION = 'us-west-2'
+    ECR_REPOSITORY = 'lesson-8-9-ecr'
+    IMAGE_TAG = "${env.BUILD_NUMBER}"
+    GIT_REPO_URL = 'https://github.com/ValeriaBokotejova/devops-course.git'
+    GIT_BRANCH = 'lesson-8-9'
+  }
+
+  stages {
+    stage('Clone Repository') {
+      steps {
+        container('git') {
+          sh '''
+            rm -rf repo
+            git clone -b ${GIT_BRANCH} ${GIT_REPO_URL} repo
+          '''
+        }
+      }
+    }
+
+    stage('Get AWS Account ID') {
+      steps {
+        container('aws-cli') {
+          sh '''
+            aws sts get-caller-identity --query Account --output text > account_id.txt
+          '''
+        }
+      }
+    }
+
+    stage('Build and Push Image with Kaniko') {
+      steps {
+        container('kaniko') {
+          sh '''
+            ACCOUNT_ID=$(cat account_id.txt)
+            ECR_URL=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}
+
+            /kaniko/executor \
+              --context ${WORKSPACE}/repo/Django \
+              --dockerfile ${WORKSPACE}/repo/Django/Dockerfile \
+              --destination ${ECR_URL}:${IMAGE_TAG}
+          '''
+        }
+      }
+    }
+
+    stage('Update Helm Values') {
+      steps {
+        container('git') {
+          sh '''
+            ACCOUNT_ID=$(cat account_id.txt)
+            ECR_URL=${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}
+
+            cd repo
+
+            sed -i "s|repository: .*|repository: \\"${ECR_URL}\\"|g" charts/django-app/values.yaml
+            sed -i "s|tag: .*|tag: \\"${IMAGE_TAG}\\"|g" charts/django-app/values.yaml
+          '''
+        }
+      }
+    }
+
+    stage('Commit and Push Changes') {
+      steps {
+        container('git') {
+          withCredentials([
+            usernamePassword(
+              credentialsId: 'github-token',
+              usernameVariable: 'GIT_USERNAME',
+              passwordVariable: 'GIT_TOKEN'
+            )
+          ]) {
+            sh '''
+              cd repo
+
+              git config user.email "jenkins@example.com"
+              git config user.name "Jenkins CI"
+
+              git add charts/django-app/values.yaml
+              git commit -m "Update image tag to ${IMAGE_TAG}" || echo "No changes to commit"
+
+              git remote set-url origin https://${GIT_USERNAME}:${GIT_TOKEN}@github.com/ValeriaBokotejova/devops-course.git
+              git push origin ${GIT_BRANCH}
+            '''
+          }
+        }
+      }
+    }
+  }
+}

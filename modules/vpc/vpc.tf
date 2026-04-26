@@ -13,9 +13,9 @@ resource "aws_subnet" "public_1" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name                                 = "${var.vpc_name}-public-1"
-    "kubernetes.io/role/elb"             = "1"
-    "kubernetes.io/cluster/lesson-7-eks" = "shared"
+    Name                                   = "${var.vpc_name}-public-1"
+    "kubernetes.io/role/elb"               = "1"
+    "kubernetes.io/cluster/lesson-8-9-eks" = "shared"
   }
 }
 
@@ -26,9 +26,9 @@ resource "aws_subnet" "public_2" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name                                 = "${var.vpc_name}-public-2"
-    "kubernetes.io/role/elb"             = "1"
-    "kubernetes.io/cluster/lesson-7-eks" = "shared"
+    Name                                   = "${var.vpc_name}-public-2"
+    "kubernetes.io/role/elb"               = "1"
+    "kubernetes.io/cluster/lesson-8-9-eks" = "shared"
   }
 }
 
@@ -39,9 +39,9 @@ resource "aws_subnet" "public_3" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name                                 = "${var.vpc_name}-public-3"
-    "kubernetes.io/role/elb"             = "1"
-    "kubernetes.io/cluster/lesson-7-eks" = "shared"
+    Name                                   = "${var.vpc_name}-public-3"
+    "kubernetes.io/role/elb"               = "1"
+    "kubernetes.io/cluster/lesson-8-9-eks" = "shared"
   }
 }
 
@@ -51,9 +51,9 @@ resource "aws_subnet" "private_1" {
   availability_zone = var.availability_zones[0]
 
   tags = {
-    Name                                 = "${var.vpc_name}-private-1"
-    "kubernetes.io/role/internal-elb"    = "1"
-    "kubernetes.io/cluster/lesson-7-eks" = "shared"
+    Name                                   = "${var.vpc_name}-private-1"
+    "kubernetes.io/role/internal-elb"      = "1"
+    "kubernetes.io/cluster/lesson-8-9-eks" = "shared"
   }
 }
 
@@ -63,9 +63,9 @@ resource "aws_subnet" "private_2" {
   availability_zone = var.availability_zones[1]
 
   tags = {
-    Name                                 = "${var.vpc_name}-private-2"
-    "kubernetes.io/role/internal-elb"    = "1"
-    "kubernetes.io/cluster/lesson-7-eks" = "shared"
+    Name                                   = "${var.vpc_name}-private-2"
+    "kubernetes.io/role/internal-elb"      = "1"
+    "kubernetes.io/cluster/lesson-8-9-eks" = "shared"
   }
 }
 
@@ -75,9 +75,9 @@ resource "aws_subnet" "private_3" {
   availability_zone = var.availability_zones[2]
 
   tags = {
-    Name                                 = "${var.vpc_name}-private-3"
-    "kubernetes.io/role/internal-elb"    = "1"
-    "kubernetes.io/cluster/lesson-7-eks" = "shared"
+    Name                                   = "${var.vpc_name}-private-3"
+    "kubernetes.io/role/internal-elb"      = "1"
+    "kubernetes.io/cluster/lesson-8-9-eks" = "shared"
   }
 }
 
