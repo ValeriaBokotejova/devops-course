@@ -1,141 +1,106 @@
-# Lesson 8-9: CI/CD with Jenkins, Terraform, Helm and Argo CD
+# Lesson DB Module: Flexible Terraform RDS Module
 
 ## Overview
 
-This project implements a basic CI/CD pipeline using:
+This project contains a reusable Terraform module for creating either:
 
-- Terraform (infrastructure as code)
-- AWS (EKS, ECR, VPC)
-- Jenkins (CI)
-- Helm (application packaging)
-- Argo CD (CD / GitOps)
+- a regular AWS RDS database instance
+- an Amazon Aurora cluster
 
-The pipeline automatically builds, pushes, and deploys a Django application.
+The database type is controlled by the `use_aurora` variable.
 
----
+## Features
 
-## CI/CD Flow
+The module creates:
 
-1. Jenkins pipeline:
-   - Builds Docker image from Django app
-   - Pushes image to Amazon ECR
-   - Updates Helm chart (`values.yaml`) with a new image tag
-   - Pushes changes to Git repository
+- DB Subnet Group
+- Security Group
+- DB Parameter Group or Aurora Cluster Parameter Group
+- RDS instance or Aurora cluster with writer instance
 
-2. Argo CD:
-   - Watches the Git repository
-   - Detects changes in `charts/django-app`
-   - Automatically syncs and deploys the application to Kubernetes
+## Example: Regular RDS
 
----
+```hcl
+module "rds" {
+  source = "./modules/rds"
 
-## Project Structure
+  name       = "lesson-db"
+  use_aurora = false
 
-```
-modules/
-├── vpc/
-├── ecr/
-├── eks/
-├── jenkins/
-└── argo_cd/
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnet_ids
 
-charts/
-└── django-app/
+  engine                 = "postgres"
+  engine_version         = "16.3"
+  parameter_group_family = "postgres16"
+  instance_class         = "db.t3.micro"
 
-Django/
-├── Dockerfile
-└── Jenkinsfile
+  database_name = "appdb"
+  username      = "adminuser"
+  password      = "ChangeMe12345!"
+}
 ```
 
-## Terraform
+**Example: Aurora**
 
-**Initialize:**
+```
+module "rds" {
+  source = "./modules/rds"
 
-```bash
+  name       = "lesson-aurora"
+  use_aurora = true
+
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnet_ids
+
+  engine                 = "aurora-postgresql"
+  engine_version         = "16.3"
+  parameter_group_family = "aurora-postgresql16"
+  instance_class         = "db.t3.medium"
+
+  database_name = "appdb"
+  username      = "adminuser"
+  password      = "ChangeMe12345!"
+}
+```
+
+
+### Main Variables
+
+| Variable         | Description                                            |
+| ---------------- | ------------------------------------------------------ |
+| `use_aurora`     | If true, creates Aurora. If false, creates regular RDS |
+| `engine`         | Database engine                                        |
+| `engine_version` | Database engine version                                |
+| `instance_class` | Database instance class                                |
+| `multi_az`       | Enables Multi-AZ for regular RDS                       |
+| `vpc_id`         | VPC ID                                                 |
+| `subnet_ids`     | Private subnet IDs                                     |
+| `database_name`  | Initial database name                                  |
+| `username`       | Master username                                        |
+| `password`       | Master password                                        |
+
+
+### Terraform Commands
+
+```
 terraform init
-```
-
-**Validate:**
-
-```
 terraform validate
-```
-
-**Plan:**
-
-```
 terraform plan
 ```
 
-**Apply:**
+**Apply only if you want to create real AWS resources:**
 
 ```
 terraform apply
 ```
 
-### Jenkins
-
-**After deployment:**
-
-```
-kubectl port-forward svc/jenkins 8080:8080 -n jenkins
-```
-
-**Open:**
-
-```
-http://localhost:8080
-```
-
-**Create a Pipeline job:**
-
-- Repository: this project
-- Branch: lesson-8-9
-- Script Path: Django/Jenkinsfile
-
-### Argo CD
-
-**Access:**
-
-```
-kubectl port-forward svc/argocd-server 8081:80 -n argocd
-```
-
-**Open:**
-
-```
-http://localhost:8081
-```
-
-**Argo CD automatically syncs the application from:**
-
-```
-charts/django-app
-```
-
-### Notes
-- The Jenkins pipeline uses Kubernetes Agent with Kaniko for building images.
-- GitHub credentials are required in Jenkins for pushing changes.
-- AWS credentials are required for pushing images to ECR.
-- The application service is configured as ClusterIP to avoid creating an external AWS Load Balancer during homework validation.
-
 ### Cleanup
-
-To remove all resources:
 
 ```
 terraform destroy
 ```
 
-### Important
+### Cost Warning
 
-To avoid unnecessary AWS costs, the infrastructure was validated using:
-
-- terraform validate
-- terraform plan
-
-Running terraform apply will create paid resources such as:
-
-- EKS cluster
-- EC2 instances
-- NAT Gateway
+RDS and Aurora are paid AWS services. To avoid unnecessary costs, this homework can be validated with terraform validate and terraform plan before running terraform apply.

@@ -67,3 +67,29 @@ module "argo_cd" {
     module.eks
   ]
 }
+
+module "rds" {
+  source = "./modules/rds"
+
+  name       = "lesson-db"
+  use_aurora = false
+
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnet_ids
+
+  engine                 = "postgres"
+  engine_version         = "16.3"
+  parameter_group_family = "postgres16"
+  instance_class         = "db.t3.micro"
+  db_port                = 5432
+
+  database_name = "appdb"
+  username      = "adminuser"
+  password      = "ChangeMe12345!"
+
+  multi_az = false
+
+  depends_on = [
+    module.vpc
+  ]
+}

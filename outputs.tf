@@ -37,3 +37,19 @@ output "jenkins_port_forward_command" {
 output "argocd_port_forward_command" {
   value = module.argo_cd.argocd_port_forward_command
 }
+
+output "db_subnet_group_name" {
+  value = module.rds.db_subnet_group_name
+}
+
+output "db_security_group_id" {
+  value = module.rds.security_group_id
+}
+
+output "rds_endpoint" {
+  value = module.rds.rds_endpoint
+}
+
+output "aurora_cluster_endpoint" {
+  value = module.rds.aurora_cluster_endpoint
+}
