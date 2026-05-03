@@ -1,106 +1,87 @@
-# Lesson DB Module: Flexible Terraform RDS Module
+# DevOps Final Project (Terraform + EKS + CI/CD)
 
 ## Overview
 
-This project contains a reusable Terraform module for creating either:
+This project implements a complete DevOps infrastructure on AWS using Terraform.
+It includes Kubernetes (EKS), CI/CD pipeline with Jenkins, GitOps with Argo CD, and monitoring with Prometheus and Grafana.
 
-- a regular AWS RDS database instance
-- an Amazon Aurora cluster
+---
 
-The database type is controlled by the `use_aurora` variable.
+## Components
 
-## Features
+* AWS VPC (networking)
+* EKS (Kubernetes cluster)
+* ECR (Docker registry)
+* Jenkins (CI pipeline)
+* Argo CD (CD / GitOps)
+* RDS (database module)
+* Prometheus + Grafana (monitoring)
 
-The module creates:
+---
 
-- DB Subnet Group
-- Security Group
-- DB Parameter Group or Aurora Cluster Parameter Group
-- RDS instance or Aurora cluster with writer instance
+## Project Structure
 
-## Example: Regular RDS
+* `modules/` — reusable Terraform modules
+* `charts/` — Helm charts (Django app)
+* `Django/` — application source code + Dockerfile + Jenkinsfile
 
-```hcl
-module "rds" {
-  source = "./modules/rds"
+---
 
-  name       = "lesson-db"
-  use_aurora = false
+## How to Run
 
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnet_ids
-
-  engine                 = "postgres"
-  engine_version         = "16.3"
-  parameter_group_family = "postgres16"
-  instance_class         = "db.t3.micro"
-
-  database_name = "appdb"
-  username      = "adminuser"
-  password      = "ChangeMe12345!"
-}
-```
-
-**Example: Aurora**
-
-```
-module "rds" {
-  source = "./modules/rds"
-
-  name       = "lesson-aurora"
-  use_aurora = true
-
-  vpc_id     = module.vpc.vpc_id
-  subnet_ids = module.vpc.private_subnet_ids
-
-  engine                 = "aurora-postgresql"
-  engine_version         = "16.3"
-  parameter_group_family = "aurora-postgresql16"
-  instance_class         = "db.t3.medium"
-
-  database_name = "appdb"
-  username      = "adminuser"
-  password      = "ChangeMe12345!"
-}
-```
-
-
-### Main Variables
-
-| Variable         | Description                                            |
-| ---------------- | ------------------------------------------------------ |
-| `use_aurora`     | If true, creates Aurora. If false, creates regular RDS |
-| `engine`         | Database engine                                        |
-| `engine_version` | Database engine version                                |
-| `instance_class` | Database instance class                                |
-| `multi_az`       | Enables Multi-AZ for regular RDS                       |
-| `vpc_id`         | VPC ID                                                 |
-| `subnet_ids`     | Private subnet IDs                                     |
-| `database_name`  | Initial database name                                  |
-| `username`       | Master username                                        |
-| `password`       | Master password                                        |
-
-
-### Terraform Commands
-
-```
+```bash
 terraform init
-terraform validate
 terraform plan
-```
-
-**Apply only if you want to create real AWS resources:**
-
-```
 terraform apply
 ```
 
-### Cleanup
+---
 
+## Verification
+
+Check Kubernetes resources:
+
+```bash
+kubectl get all -n jenkins
+kubectl get all -n argocd
+kubectl get all -n monitoring
 ```
+
+Access services:
+
+```bash
+kubectl port-forward svc/jenkins 8080:8080 -n jenkins
+kubectl port-forward svc/argocd-server 8081:443 -n argocd
+kubectl port-forward svc/grafana 3000:80 -n monitoring
+```
+
+---
+
+## CI/CD Flow
+
+1. Jenkins builds Docker image using Kaniko
+2. Image is pushed to Amazon ECR
+3. Jenkins updates Helm chart (`values.yaml`)
+4. Argo CD detects changes and deploys automatically to Kubernetes
+
+---
+
+## Cleanup
+
+To avoid AWS charges:
+
+```bash
 terraform destroy
 ```
 
 ### Cost Warning
 
-RDS and Aurora are paid AWS services. To avoid unnecessary costs, this homework can be validated with terraform validate and terraform plan before running terraform apply.
+AWS resources such as EKS, RDS, and NAT Gateway may incur costs.
+To safely validate this project, it is sufficient to run:
+
+```bash
+terraform validate
+terraform plan
+```
+
+without executing terraform apply.

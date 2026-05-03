@@ -93,3 +93,9 @@ module "rds" {
     module.vpc
   ]
 }
+
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  depends_on = [module.eks]
+}
